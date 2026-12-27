@@ -1,0 +1,84 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("CUSTOMER")
+  addresses Json     @default("[]")
+  wishlist  Json     @default("[]")
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  image    String    @default("")
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  specs       Json     @default("{}")
+  options     Json     @default("[]")
+  images      String[]
+  price       Int
+  stock       Int      @default(0)
+  demo        Boolean  @default(true)
+  featured    Boolean  @default(false)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id               String    @id @default(cuid())
+  userId           String?
+  user             User?     @relation(fields: [userId], references: [id])
+  items            Json
+  delivery         Json
+  total            Int
+  status           String    @default("PENDING")
+  paymentMethod    String?
+  paymentStatus    String    @default("PENDING")
+  gatewayId        String?   @unique
+  paymentId        String?
+  paymentExpiresAt DateTime?
+  createdAt        DateTime  @default(now())
+}
+
+model Enquiry {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String
+  subject   String
+  message   String
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model Review {
+  id       String  @id @default(cuid())
+  author   String
+  text     String
+  approved Boolean @default(false)
+}

@@ -1,0 +1,1 @@
+import Cart from '@/components/Cart';export const metadata={title:'Checkout'};export default function Page(){return <main className="wrap section"><h1 className="heading">Checkout</h1><Cart checkout/></main>}

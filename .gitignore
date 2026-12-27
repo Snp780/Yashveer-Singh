@@ -1,0 +1,34 @@
+node_modules
+.next
+.env
+.env.local
+*.tsbuildinfo
+
+# Environment secrets
+.env*
+!.env.example
+
+# Database backups
+*.dump
+*.backup
+*.sql.bak
+
+# Build and deployment
+.vercel
+node_modules
+.next
+
+# Local inspection files
+check-db.js
+check-orders.js
+inspect-orders.js
+inspect-schema.js
+order-search.txt
+dir
+next-env.d.zip
+
+# Temporary Prisma inspection files
+prisma/baseline.sql
+prisma/baseline-check.sql
+prisma/schema-check.sql
+prisma/schema-old.prisma
