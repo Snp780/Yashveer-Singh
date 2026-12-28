@@ -11,7 +11,7 @@ export async function POST(req: Request) {
         id: z.string().min(1),
         qty: z.number().int().min(1).max(100),
       })).min(1).max(50),
-      paymentMethod: z.enum(['COD', 'ONLINE']),
+      paymentMethod: z.enum(['COD', 'ONLINE', 'UPI_QR']),
       delivery: z.object({
         name: z.string().min(2),
         phone: z.string().min(7),
@@ -50,7 +50,11 @@ export async function POST(req: Request) {
 
         // COD orders reserve stock immediately.
         // Online orders deduct stock only after payment verification.
-        if (body.paymentMethod === 'COD') {
+        if (body.paymentMethod === 'UPI_QR') {
+      return Response.json({ upiQr: true, id: order.id, total, upiId: 'snpinter@icici' });
+    }
+
+    if (body.paymentMethod === 'COD') {
           const changed = await tx.product.updateMany({
             where: {
               id: product.id,
@@ -82,6 +86,7 @@ export async function POST(req: Request) {
           items,
           delivery: body.delivery,
           total,
+          paymentMethod: body.paymentMethod,
           status: 'PENDING',
         },
       });
