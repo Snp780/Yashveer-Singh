@@ -50,11 +50,7 @@ export async function POST(req: Request) {
 
         // COD orders reserve stock immediately.
         // Online orders deduct stock only after payment verification.
-        if (body.paymentMethod === 'UPI_QR') {
-      return Response.json({ upiQr: true, id: order.id, total, upiId: 'snpinter@icici' });
-    }
-
-    if (body.paymentMethod === 'COD') {
+        if (body.paymentMethod === 'COD') {
           const changed = await tx.product.updateMany({
             where: {
               id: product.id,
@@ -95,6 +91,15 @@ export async function POST(req: Request) {
     });
 
     const { order, total } = result;
+
+    if (body.paymentMethod === 'UPI_QR') {
+      return Response.json({
+        upiQr: true,
+        id: order.id,
+        total,
+        upiId: 'snpinter@icici',
+      });
+    }
 
     if (body.paymentMethod === 'COD') {
       return Response.json({
