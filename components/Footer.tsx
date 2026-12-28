@@ -8,6 +8,9 @@ export default function Footer() {
           <div className="logo">SLEEK<span style={{color:'#e52329'}}>.</span></div>
           <p>Trusted by Millions!</p>
           <p>SNP International<br/>D-65, Sector-63, Noida,<br/>Uttar Pradesh, India</p>
+          <p><a href="tel:+918130832225">Call: +91 81308 32225</a></p>
+          <p><a href="https://wa.me/918130832225">WhatsApp: +91 81308 32225</a></p>
+          <p><a href="mailto:sales.snpinternational@gmail.com">sales.snpinternational@gmail.com</a></p>
         </div>
         <div className="stack">
           <strong>Explore SLEEK</strong>
