@@ -12,6 +12,7 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
   const [ready, setReady] = useState(false);
   const [msg, setMsg] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
+  const [upiOrderId, setUpiOrderId] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -45,6 +46,13 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
 
       if (!r.ok) {
         setMsg(d.error || "Checkout failed");
+        return;
+      }
+
+      if (d.upiQr) {
+        write([]);
+        setUpiOrderId(d.id);
+        setMsg("Order created. Please complete the UPI payment below. Your order will be confirmed after payment verification.");
         return;
       }
 
@@ -186,16 +194,25 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
             </label>
 
             <label>
-              <input
-                type="radio"
-                name="paymentChoice"
-                checked={paymentMethod === "ONLINE"}
-                onChange={() => setPaymentMethod("ONLINE")}
-              />
-              {" "}UPI - PhonePe / Paytm / Google Pay
+              <input type="radio" name="paymentChoice" checked={paymentMethod === "UPI_QR"} onChange={() => setPaymentMethod("UPI_QR")} />
+              {" "}Scan & Pay with UPI (ICICI)
             </label>
-
-            <p>Online payments are processed securely through Razorpay.</p>
+            <label>
+              <input type="radio" name="paymentChoice" checked={paymentMethod === "ONLINE"} onChange={() => setPaymentMethod("ONLINE")} />
+              {" "}Pay Online with Razorpay
+            </label>
+            {paymentMethod === "UPI_QR" && (
+              <div className="panel stack" style={{ alignItems: "center", textAlign: "center" }}>
+                <h3>Scan & Pay with any UPI App</h3>
+                <img src="/images/sleek-upi-qr.svg" alt="SNP INTERNATIONAL UPI payment QR code" width="240" height="240" />
+                <strong>SNP INTERNATIONAL</strong>
+                <p>UPI ID: <strong>snpinter@icici</strong></p>
+                <p>Amount to pay: <strong>{money(total)}</strong></p>
+                <a className="btn" href={`upi://pay?pa=snpinter@icici&pn=SNP%20INTERNATIONAL&am=${total}&cu=INR&tn=SLEEK%20Order`}>Open UPI App</a>
+                <p>Order confirmation will follow after payment verification.</p>
+              </div>
+            )}
+            {paymentMethod === "ONLINE" && <p>Online payments are processed securely through Razorpay.</p>}
 
             <button className="btn" type="submit" disabled={loading}>
               {loading
@@ -213,6 +230,7 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
       )}
 
       {msg && <p role="status">{msg}</p>}
+      {upiOrderId && <div className="panel stack"><strong>UPI payment instructions</strong><p>Order ID: {upiOrderId}</p><p>Pay the order amount to snpinter@icici and share the UPI transaction reference with SLEEK support.</p><img src="/images/sleek-upi-qr.svg" alt="SNP INTERNATIONAL UPI QR code" width="240" height="240" /></div>}
     </div>
   );
 }
