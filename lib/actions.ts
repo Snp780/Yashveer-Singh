@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 
 const email = z.string().email();
 
+// CUSTOMER LOGIN AND REGISTRATION
 export async function authAction(form: FormData) {
   try {
     const e = email.parse(form.get("email")).toLowerCase();
@@ -40,11 +41,41 @@ export async function authAction(form: FormData) {
   }
 }
 
+// ADMIN LOGIN
+export async function adminLoginAction(form: FormData) {
+  try {
+    const e = email.parse(form.get("email")).toLowerCase();
+    const pass = z.string().min(12).max(72).parse(form.get("password"));
+
+    const u = await db.user.findUnique({
+      where: { email: e },
+    });
+
+    if (!u || u.role !== "ADMIN") {
+      throw Error("Invalid admin login");
+    }
+
+    if (!(await bcrypt.compare(pass, u.password))) {
+      throw Error("Invalid admin login");
+    }
+
+    await session(u.id);
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: "Invalid admin email or password.",
+    };
+  }
+}
+
+// LOGOUT
 export async function signOut() {
   await logout();
   return { ok: true };
 }
 
+// ENQUIRY
 export async function enquiry(form: FormData) {
   try {
     const d = z.object({
@@ -62,6 +93,7 @@ export async function enquiry(form: FormData) {
   }
 }
 
+// CUSTOMER PROFILE UPDATE
 export async function accountUpdate(data: {
   name: string;
   addresses: string[];
@@ -86,6 +118,7 @@ export async function accountUpdate(data: {
   }
 }
 
+// ADMIN ACTIONS
 export async function adminAction(
   kind: string,
   data: Record<string, unknown>

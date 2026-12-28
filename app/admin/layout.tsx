@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { user } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 
 const menu = [
   { name: "Dashboard", href: "/admin", icon: "▦" },
@@ -17,10 +18,19 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const headerList = await headers();
+  const pathname = headerList.get("x-pathname");
+
+  // Login page should be accessible without admin login.
+  if (pathname === "/admin/login") {
+    return <>{children}</>;
+  }
+
+  // Protect all other admin pages.
   const currentUser = await user();
 
   if (!currentUser || currentUser.role !== "ADMIN") {
-    redirect("/account");
+    redirect("/admin/login");
   }
 
   return (
@@ -66,9 +76,7 @@ export default async function AdminLayout({
           </Link>
         </header>
 
-        <main className="admin-content">
-          {children}
-        </main>
+        <main className="admin-content">{children}</main>
 
         <footer className="admin-footer">
           © {new Date().getFullYear()} SLEEK · Admin Dashboard
