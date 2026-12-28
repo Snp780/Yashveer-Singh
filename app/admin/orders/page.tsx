@@ -22,6 +22,8 @@ type Order = {
   };
   total: number;
   status: string;
+  paymentMethod?: string | null;
+  paymentStatus?: string;
   createdAt: string;
 };
 
