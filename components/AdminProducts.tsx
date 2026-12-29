@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type Product = {
   id: string;
@@ -14,10 +13,8 @@ type Product = {
   images: string[];
 };
 
-type Category = {
-  id: string;
-  name: string;
-};
+type Category = { id: string; name: string };
+type StockFilter = 'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
 export default function AdminProducts({
   initialProducts,
@@ -29,74 +26,53 @@ export default function AdminProducts({
   const [products, setProducts] = useState(initialProducts);
   const [editingId, setEditingId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [stockFilter, setStockFilter] = useState<StockFilter>('ALL');
   const [form, setForm] = useState({
-    name: '',
-    slug: '',
-    description: '',
-    price: '0',
-    stock: '0',
-    categoryId: categories[0]?.id || '',
-    images: '',
+    name: '', slug: '', description: '', price: '0', stock: '0',
+    categoryId: categories[0]?.id || '', images: '',
   });
+
+  const lowStockCount = products.filter(p => p.stock > 0 && p.stock <= 5).length;
+  const outOfStockCount = products.filter(p => p.stock === 0).length;
+  const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
+
+  const visibleProducts = useMemo(() => products.filter(p => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q);
+    const matchesStock =
+      stockFilter === 'ALL' ||
+      (stockFilter === 'IN_STOCK' && p.stock > 5) ||
+      (stockFilter === 'LOW_STOCK' && p.stock > 0 && p.stock <= 5) ||
+      (stockFilter === 'OUT_OF_STOCK' && p.stock === 0);
+    return matchesSearch && matchesStock;
+  }), [products, search, stockFilter]);
 
   function resetForm() {
     setEditingId('');
-    setForm({
-      name: '',
-      slug: '',
-      description: '',
-      price: '0',
-      stock: '0',
-      categoryId: categories[0]?.id || '',
-      images: '',
-    });
+    setForm({ name: '', slug: '', description: '', price: '0', stock: '0', categoryId: categories[0]?.id || '', images: '' });
   }
 
   function editProduct(p: Product) {
     setEditingId(p.id);
-    setForm({
-      name: p.name,
-      slug: p.slug,
-      description: p.description,
-      price: String(p.price),
-      stock: String(p.stock),
-      categoryId: p.categoryId,
-      images: p.images.join('\n'),
-    });
+    setForm({ name: p.name, slug: p.slug, description: p.description, price: String(p.price), stock: String(p.stock), categoryId: p.categoryId, images: p.images.join('\n') });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function saveProduct(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const payload = {
-        ...form,
-        price: Number(form.price),
-        stock: Number(form.stock),
-        images: form.images.split('\n').map(x => x.trim()).filter(Boolean),
-      };
-
+      const payload = { ...form, price: Number(form.price), stock: Number(form.stock), images: form.images.split('\n').map(x => x.trim()).filter(Boolean) };
       const response = await fetch('/api/products', {
         method: editingId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          editingId ? { id: editingId, ...payload } : payload
-        ),
+        body: JSON.stringify(editingId ? { id: editingId, ...payload } : payload),
       });
-
       const result = await response.json();
-
       if (!response.ok) throw new Error(result.error || 'Save failed');
-
-      if (editingId) {
-        setProducts(old =>
-          old.map(p => p.id === editingId ? result.product : p)
-        );
-      } else {
-        setProducts(old => [result.product, ...old]);
-      }
-
+      if (editingId) setProducts(old => old.map(p => p.id === editingId ? result.product : p));
+      else setProducts(old => [result.product, ...old]);
       resetForm();
       alert('Product saved successfully!');
     } catch (error) {
@@ -108,17 +84,12 @@ export default function AdminProducts({
 
   async function deleteProduct(id: string) {
     if (!confirm('Are you sure you want to delete this product?')) return;
-
     try {
       const response = await fetch('/api/products', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }),
       });
-
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Delete failed');
-
       setProducts(old => old.filter(p => p.id !== id));
       if (editingId === id) resetForm();
       alert('Product deleted successfully!');
@@ -128,144 +99,87 @@ export default function AdminProducts({
   }
 
   return (
-    <div>
-      <h1 style={{ fontSize: 28, fontWeight: 'bold', marginBottom: 20 }}>
-        Products Management
-      </h1>
+    <div style={{ color: '#172033' }}>
+      <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}>Products & Inventory</h1>
+      <p style={{ color: '#64748b', marginBottom: 22 }}>Manage product details and monitor available stock.</p>
 
-      <form onSubmit={saveProduct} style={{
-        background: 'white',
-        padding: 22,
-        borderRadius: 10,
-        marginBottom: 25,
-        display: 'grid',
-        gap: 12,
-      }}>
-        <h2 style={{ fontSize: 20, fontWeight: 'bold' }}>
-          {editingId ? 'Edit Product' : 'Add New Product'}
-        </h2>
+      <div style={statsGrid}>
+        <Stat label="Total Products" value={products.length} />
+        <Stat label="Total Stock Units" value={totalUnits} />
+        <Stat label="Low Stock (1–5)" value={lowStockCount} tone={lowStockCount ? '#b45309' : '#15803d'} />
+        <Stat label="Out of Stock" value={outOfStockCount} tone={outOfStockCount ? '#b91c1c' : '#15803d'} />
+      </div>
 
-        <input required placeholder="Product Name"
-          value={form.name}
-          onChange={e => setForm({...form, name: e.target.value})}
-          style={fieldStyle} />
-
-        <input required placeholder="Product Slug (example: sleek-shirt)"
-          value={form.slug}
-          onChange={e => setForm({...form, slug: e.target.value})}
-          style={fieldStyle} />
-
-        <textarea placeholder="Product Description"
-          value={form.description}
-          onChange={e => setForm({...form, description: e.target.value})}
-          style={fieldStyle} />
-
-        <input required type="number" min="0" placeholder="Price"
-          value={form.price}
-          onChange={e => setForm({...form, price: e.target.value})}
-          style={fieldStyle} />
-
-        <input required type="number" min="0" placeholder="Stock"
-          value={form.stock}
-          onChange={e => setForm({...form, stock: e.target.value})}
-          style={fieldStyle} />
-
-        <select required value={form.categoryId}
-          onChange={e => setForm({...form, categoryId: e.target.value})}
-          style={fieldStyle}>
-          <option value="">Select Category</option>
-          {categories.map(c => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
-
-        <textarea placeholder="Image URLs (one URL per line)"
-          value={form.images}
-          onChange={e => setForm({...form, images: e.target.value})}
-          style={fieldStyle} />
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button disabled={loading || !categories.length} type="submit"
-            style={buttonStyle}>
-            {loading ? 'Saving...' : editingId ? 'Update Product' : 'Add Product'}
-          </button>
-
-          {editingId && (
-            <button type="button" onClick={resetForm} style={cancelStyle}>
-              Cancel
-            </button>
-          )}
+      <form onSubmit={saveProduct} style={panel}>
+        <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 5 }}>{editingId ? 'Edit Product' : 'Add New Product'}</h2>
+        <p style={{ color: '#64748b', fontSize: 12, marginBottom: 12 }}>Stock quantity is updated here and reflected in the store.</p>
+        <input required placeholder="Product Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} style={fieldStyle} />
+        <input required placeholder="Product Slug (example: sleek-shirt)" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} style={fieldStyle} />
+        <textarea placeholder="Product Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} style={fieldStyle} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
+          <label style={labelStyle}>Selling Price (₹)<input required type="number" min="0" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} style={fieldStyle} /></label>
+          <label style={labelStyle}>Available Stock<input required type="number" min="0" step="1" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} style={fieldStyle} /></label>
         </div>
-
-        {!categories.length && (
-          <p style={{ color: 'red' }}>Please add a category before adding products.</p>
-        )}
+        <select required value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })} style={fieldStyle}>
+          <option value="">Select Category</option>
+          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <textarea placeholder="Image URLs (one URL per line)" value={form.images} onChange={e => setForm({ ...form, images: e.target.value })} style={fieldStyle} />
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button disabled={loading || !categories.length} type="submit" style={buttonStyle}>{loading ? 'Saving...' : editingId ? 'Update Product' : 'Add Product'}</button>
+          {editingId && <button type="button" onClick={resetForm} style={cancelStyle}>Cancel</button>}
+        </div>
+        {!categories.length && <p style={{ color: '#b91c1c' }}>Please add a category before adding products.</p>}
       </form>
 
-      <div style={{ background: 'white', padding: 22, borderRadius: 10 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 'bold', marginBottom: 15 }}>
-          All Products ({products.length})
-        </h2>
-
-        {products.map(p => (
-          <div key={p.id} style={{
-            borderBottom: '1px solid #ddd',
-            padding: '15px 0',
-            display: 'flex',
-            justifyContent: 'space-between',
-            gap: 15,
-            flexWrap: 'wrap',
-          }}>
-            <div>
-              <strong>{p.name}</strong>
-              <p>₹{p.price} | Stock: {p.stock}</p>
+      <section style={panel}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 15 }}>
+          <div><h2 style={{ fontSize: 20, fontWeight: 800 }}>Inventory List</h2><p style={{ color: '#64748b', fontSize: 12 }}>{visibleProducts.length} products shown</p></div>
+          <input aria-label="Search products" placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} style={{ ...fieldStyle, width: 240, margin: 0 }} />
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 15 }}>
+          {([
+            ['ALL', 'All Products'], ['IN_STOCK', 'In Stock'], ['LOW_STOCK', 'Low Stock'], ['OUT_OF_STOCK', 'Out of Stock'],
+          ] as [StockFilter, string][]).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setStockFilter(key)} style={{ ...filterButton, background: stockFilter === key ? '#111827' : '#f1f5f9', color: stockFilter === key ? '#fff' : '#334155' }}>{label}</button>
+          ))}
+        </div>
+        {visibleProducts.length === 0 && <p style={{ color: '#64748b', padding: 18 }}>No products match this filter.</p>}
+        {visibleProducts.map(p => {
+          const category = categories.find(c => c.id === p.categoryId)?.name || 'Uncategorised';
+          const stockLabel = p.stock === 0 ? 'OUT OF STOCK' : p.stock <= 5 ? 'LOW STOCK' : 'IN STOCK';
+          const stockColor = p.stock === 0 ? '#b91c1c' : p.stock <= 5 ? '#b45309' : '#15803d';
+          return (
+            <div key={p.id} style={productRow}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <strong>{p.name}</strong>
+                <p style={muted}>{category} · ₹{p.price.toLocaleString('en-IN')}</p>
+                <p style={{ marginTop: 5, fontSize: 13 }}>Available units: <strong>{p.stock}</strong> <span style={{ color: stockColor, fontSize: 10, fontWeight: 800, marginLeft: 7 }}>{stockLabel}</span></p>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => editProduct(p)} style={buttonStyle}>Edit</button>
+                <button type="button" onClick={() => deleteProduct(p.id)} style={deleteStyle}>Delete</button>
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => editProduct(p)} style={buttonStyle}>
-                Edit
-              </button>
-              <button onClick={() => deleteProduct(p.id)} style={deleteStyle}>
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          );
+        })}
+      </section>
     </div>
   );
 }
 
-const fieldStyle = {
-  width: '100%',
-  padding: 12,
-  border: '1px solid #ddd',
-  borderRadius: 6,
-  color: '#111',
-};
+function Stat({ label, value, tone = '#172033' }: { label: string; value: number; tone?: string }) {
+  return <div style={statCard}><span style={{ color: '#64748b', fontSize: 12 }}>{label}</span><strong style={{ display: 'block', fontSize: 27, marginTop: 10, color: tone }}>{value.toLocaleString('en-IN')}</strong></div>;
+}
 
-const buttonStyle = {
-  background: '#111827',
-  color: 'white',
-  padding: '10px 16px',
-  border: 0,
-  borderRadius: 6,
-  cursor: 'pointer',
-};
-
-const cancelStyle = {
-  background: '#6b7280',
-  color: 'white',
-  padding: '10px 16px',
-  border: 0,
-  borderRadius: 6,
-  cursor: 'pointer',
-};
-
-const deleteStyle = {
-  background: '#dc2626',
-  color: 'white',
-  padding: '10px 16px',
-  border: 0,
-  borderRadius: 6,
-  cursor: 'pointer',
-};
+const statsGrid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 12, marginBottom: 20 };
+const statCard: React.CSSProperties = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 18 };
+const panel: React.CSSProperties = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 22, marginBottom: 20, display: 'grid', gap: 12 };
+const fieldStyle: React.CSSProperties = { width: '100%', padding: 12, border: '1px solid #d1d5db', borderRadius: 7, color: '#111827', background: '#fff' };
+const labelStyle: React.CSSProperties = { display: 'grid', gap: 7, color: '#475569', fontSize: 12, fontWeight: 700 };
+const muted: React.CSSProperties = { color: '#64748b', fontSize: 12, marginTop: 4 };
+const productRow: React.CSSProperties = { borderTop: '1px solid #e5e7eb', padding: '15px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 15, flexWrap: 'wrap' };
+const buttonStyle: React.CSSProperties = { background: '#111827', color: '#fff', padding: '10px 16px', border: 0, borderRadius: 7, cursor: 'pointer', fontWeight: 700 };
+const cancelStyle: React.CSSProperties = { ...buttonStyle, background: '#64748b' };
+const deleteStyle: React.CSSProperties = { ...buttonStyle, background: '#b91c1c' };
+const filterButton: React.CSSProperties = { border: 0, borderRadius: 20, padding: '8px 13px', cursor: 'pointer', fontSize: 12, fontWeight: 700 };
