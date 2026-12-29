@@ -19,7 +19,7 @@ type Coupon = {
 
 const KEY = "coupons";
 const schema = z.object({
-  code: z.string().trim().min(3).max(24).transform((v) => v.toUpperCase().replace(/\\s+/g, "")),
+  code: z.string().trim().min(3).max(24).transform((v) => v.toUpperCase().replace(/\s+/g, "")),
   type: z.enum(["PERCENT", "FIXED"]),
   value: z.number().int().positive(),
   minOrder: z.number().int().min(0),
