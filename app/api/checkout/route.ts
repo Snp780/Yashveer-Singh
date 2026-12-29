@@ -131,7 +131,7 @@ export async function POST(req: Request) {
         key_secret: process.env.RAZORPAY_KEY_SECRET,
       });
       const gateway = await razor.orders.create({
-        amount: total,
+        amount: total * 100,
         currency: 'INR',
         receipt: order.id,
       });
