@@ -103,7 +103,7 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
         const rzp = new w.Razorpay({
           key: d.key,
           order_id: d.gatewayId,
-          amount: d.total,
+          amount: d.total * 100,
           currency: "INR",
           name: "SLEEK",
           description: "SLEEK Store Order",
