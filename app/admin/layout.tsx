@@ -11,6 +11,7 @@ const menu = [
   { name: "Orders", href: "/admin/orders", icon: "▤" },
   { name: "Enquiries", href: "/admin/enquiries", icon: "✉" },
   { name: "Sales Reports", href: "/admin/reports", icon: "▥" },
+  { name: "Coupons", href: "/admin/coupons", icon: "%" },
 ];
 
 export default async function AdminLayout({
