@@ -59,9 +59,40 @@ export default async function Layout({
     orderBy: { name: "asc" },
   });
 
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "SNP International – SLEEK",
+      alternateName: "SLEEK Sports & Fitness",
+      url: siteUrl,
+      email: "sales.snpinternational@gmail.com",
+      telephone: "+918130832225",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "D-65, Sector-63",
+        addressLocality: "Noida",
+        addressRegion: "Uttar Pradesh",
+        addressCountry: "IN",
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "SLEEK Sports & Fitness",
+      alternateName: "SLEEK",
+      url: siteUrl,
+      inLanguage: "en-IN",
+    },
+  ];
+
   return (
     <html lang="en">
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
         <Header categories={categories} />
         {children}
         <Footer />
