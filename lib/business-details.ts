@@ -1,0 +1,15 @@
+export const businessDetails = {
+  name: "SNP INTERNATIONAL",
+  brand: "SLEEK",
+  address: "D-65, D Block, Sector-63, Noida, Gautam Buddha Nagar, Uttar Pradesh",
+  state: "Uttar Pradesh",
+  stateCode: "09",
+  gstin: "09DOUPD7946K1Z0",
+  bankName: "ICICI BANK",
+  accountHolder: "SNP INTERNATIONAL",
+  accountNumber: process.env.BUSINESS_BANK_ACCOUNT_NUMBER || "",
+  ifsc: "ICIC0003581",
+  branch: "PARTAPUR, MEERUT, UTTAR PRADESH",
+  email: "sales.snpinternational@gmail.com",
+  phone: "+91 81308 32225",
+} as const;
