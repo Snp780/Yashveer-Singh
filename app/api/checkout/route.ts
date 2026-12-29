@@ -40,7 +40,7 @@ export async function POST(req: Request) {
         address: z.string().min(3),
         city: z.string().min(2),
         state: z.string().min(2),
-        postalCode: z.string().regex(/^\\d{6}$/),
+        postalCode: z.string().regex(/^\d{6}$/),
       }),
     }).parse(await req.json());
 
