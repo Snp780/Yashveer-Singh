@@ -109,6 +109,7 @@ export async function POST(req: Request) {
         },
         data: {
           paymentId: d.razorpay_payment_id,
+          paymentStatus: 'PAID',
           status: 'PAID',
         },
       });
