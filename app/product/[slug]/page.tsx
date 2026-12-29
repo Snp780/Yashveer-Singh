@@ -51,7 +51,7 @@ export default async function Product({ params }: Props) {
   if (!p) notFound();
 
   const related = await db.product.findMany({
-    where: { categoryId: p.categoryId, id: { not: p.id }, demo: false },
+    where: { categoryId: p.categoryId, id: { not: p.id } },
     take: 4,
   });
 
@@ -61,7 +61,7 @@ export default async function Product({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "Product",
         name: p.name,
-        description: p.description,
+        description: p.description || `Explore ${p.name} in ${p.category.name} at SLEEK Sports & Fitness.`,
         category: p.category.name,
         brand: { "@type": "Brand", name: "SLEEK" },
         url: `https://sleekcart.vercel.app/product/${p.slug}`,
