@@ -13,7 +13,11 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
   const [msg, setMsg] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [upiOrderId, setUpiOrderId] = useState("");
-  const [loading, setLoading] = useState(false);\n  const [couponCode, setCouponCode] = useState("");\n  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);\n  const [couponMessage, setCouponMessage] = useState("");\n  const [couponLoading, setCouponLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMessage, setCouponMessage] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
 
   useEffect(() => {
     fetch("/api/products")
