@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://sleekcart.vercel.app").replace(/\\/$/, "");
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://sleekcart.vercel.app").replace(/\/$/, "");
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
   if (!product) return { title: "Product not found" };
 
-  const cleanDescription = product.description.replace(/\\s+/g, " ").trim();
+  const cleanDescription = product.description.replace(/\s+/g, " ").trim();
   const description = cleanDescription
     ? cleanDescription.slice(0, 155)
     : `Explore ${product.name} in ${product.category.name} at SLEEK Sports & Fitness.`;
