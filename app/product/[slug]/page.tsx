@@ -16,17 +16,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     include: { category: true },
   });
   if (!product) return { title: "Product not found" };
-  const description = product.description.replace(/\s+/g, " ").slice(0, 155);
+
+  const cleanDescription = product.description.replace(/\\s+/g, " ").trim();
+  const description = cleanDescription
+    ? cleanDescription.slice(0, 155)
+    : `Explore ${product.name} in ${product.category.name} at SLEEK Sports & Fitness.`;
   const image = product.images[0];
+
   return {
     title: product.name,
-    description: description || `Explore ${product.name} from SLEEK Sports & Fitness.`,
+    description,
     alternates: { canonical: `/product/${product.slug}` },
     openGraph: {
-      title: `${product.name} | SLEEK`,
-      description: description || `Shop ${product.name} at SLEEK.`,
+      title: `${product.name} | SLEEK Sports & Fitness`,
+      description,
       type: "website",
+      url: `/product/${product.slug}`,
       ...(image ? { images: [{ url: image, alt: product.name }] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: `${product.name} | SLEEK Sports & Fitness`,
+      description,
+      ...(image ? { images: [image] } : {}),
     },
   };
 }
@@ -37,13 +49,53 @@ export default async function Product({ params }: Props) {
     include: { category: true },
   });
   if (!p) notFound();
+
   const related = await db.product.findMany({
-    where: { categoryId: p.categoryId, id: { not: p.id } },
+    where: { categoryId: p.categoryId, id: { not: p.id }, demo: false },
     take: 4,
   });
 
+  // Publish Product rich-result data only for real catalogue items, never demo listings.
+  const productStructuredData = !p.demo
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: p.name,
+        description: p.description,
+        category: p.category.name,
+        brand: { "@type": "Brand", name: "SLEEK" },
+        url: `https://sleekcart.vercel.app/product/${p.slug}`,
+        ...(p.images.length ? { image: p.images } : {}),
+        ...(p.price > 0
+          ? {
+              offers: {
+                "@type": "Offer",
+                url: `https://sleekcart.vercel.app/product/${p.slug}`,
+                priceCurrency: "INR",
+                price: (p.price / 100).toFixed(2),
+                availability: p.stock > 0
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+                seller: {
+                  "@type": "Organization",
+                  name: "SNP International – SLEEK",
+                },
+              },
+            }
+          : {}),
+      }
+    : null;
+
   return (
     <main className="wrap section">
+      {productStructuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(productStructuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <div className="two">
         <div className="stack">
           {p.images.map((img, i) => (
