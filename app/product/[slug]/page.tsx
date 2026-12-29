@@ -7,6 +7,8 @@ import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://sleekcart.vercel.app").replace(/\\/$/, "");
+
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -64,13 +66,13 @@ export default async function Product({ params }: Props) {
         description: p.description || `Explore ${p.name} in ${p.category.name} at SLEEK Sports & Fitness.`,
         category: p.category.name,
         brand: { "@type": "Brand", name: "SLEEK" },
-        url: `https://sleekcart.vercel.app/product/${p.slug}`,
+        url: `${siteUrl}/product/${p.slug}`,
         ...(p.images.length ? { image: p.images } : {}),
         ...(p.price > 0
           ? {
               offers: {
                 "@type": "Offer",
-                url: `https://sleekcart.vercel.app/product/${p.slug}`,
+                url: `${siteUrl}/product/${p.slug}`,
                 priceCurrency: "INR",
                 price: (p.price / 100).toFixed(2),
                 availability: p.stock > 0
