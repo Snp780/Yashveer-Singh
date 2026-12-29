@@ -13,7 +13,7 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
   const [msg, setMsg] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [upiOrderId, setUpiOrderId] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);\n  const [couponCode, setCouponCode] = useState("");\n  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);\n  const [couponMessage, setCouponMessage] = useState("");\n  const [couponLoading, setCouponLoading] = useState(false);
 
   useEffect(() => {
     fetch("/api/products")
@@ -28,6 +28,29 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
     0
   );
 
+  async function applyCoupon() {
+    if (!couponCode.trim()) {
+      setCouponMessage("Enter a coupon code.");
+      return;
+    }
+    setCouponLoading(true);
+    setCouponMessage("");
+    try {
+      const response = await fetch(`/api/coupons?code=${encodeURIComponent(couponCode.trim())}&subtotal=${total}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Coupon could not be applied");
+      setAppliedCoupon({ code: data.code, discount: data.discount });
+      setCouponMessage("Coupon applied successfully!");
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponMessage(error instanceof Error ? error.message : "Coupon could not be applied");
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  const payableTotal = Math.max(0, total - (appliedCoupon?.discount || 0));
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
@@ -39,7 +62,7 @@ export default function Cart({ checkout = false }: { checkout?: boolean }) {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, delivery, paymentMethod }),
+        body: JSON.stringify({ items, delivery, paymentMethod, couponCode: appliedCoupon?.code || "" }),
       });
 
       const d = await r.json();
