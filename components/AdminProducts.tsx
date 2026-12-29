@@ -26,6 +26,7 @@ export default function AdminProducts({
   const [products, setProducts] = useState(initialProducts);
   const [editingId, setEditingId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<StockFilter>('ALL');
   const [form, setForm] = useState({
@@ -51,6 +52,37 @@ export default function AdminProducts({
   function resetForm() {
     setEditingId('');
     setForm({ name: '', slug: '', description: '', price: '0', stock: '0', categoryId: categories[0]?.id || '', images: '' });
+  }
+
+  async function uploadImages(files: FileList | null) {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          throw new Error('Only JPG, PNG and WebP images are supported.');
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error('Each image must be 5 MB or smaller.');
+        }
+        const body = new FormData();
+        body.append('file', file);
+        const response = await fetch('/api/upload', { method: 'POST', body });
+        const result = await response.json();
+        if (!response.ok || !result.url) throw new Error(result.error || 'Image upload failed.');
+        uploaded.push(result.url);
+      }
+      setForm(current => ({
+        ...current,
+        images: [...current.images.split('\\n').map(x => x.trim()).filter(Boolean), ...uploaded].join('\\n'),
+      }));
+      alert(uploaded.length + ' image(s) uploaded successfully.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Image upload failed.');
+    } finally {
+      setUploading(false);
+    }
   }
 
   function editProduct(p: Product) {
@@ -124,7 +156,32 @@ export default function AdminProducts({
           <option value="">Select Category</option>
           {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <textarea placeholder="Image URLs (one URL per line)" value={form.images} onChange={e => setForm({ ...form, images: e.target.value })} style={fieldStyle} />
+        <div style={{ display: 'grid', gap: 8 }}>
+          <label style={labelStyle}>Product Images
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={uploading}
+              onChange={e => { void uploadImages(e.target.files); e.currentTarget.value = ''; }}
+              style={{ ...fieldStyle, cursor: uploading ? 'wait' : 'pointer' }}
+            />
+          </label>
+          <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
+            {uploading ? 'Uploading images...' : 'Choose one or more JPG, PNG or WebP images (max 5 MB each). Images upload to Cloudinary automatically.'}
+          </p>
+          <textarea aria-label="Uploaded image URLs" placeholder="Uploaded image URLs will appear here (one URL per line)" value={form.images} onChange={e => setForm({ ...form, images: e.target.value })} style={fieldStyle} />
+          {form.images.split('\\n').filter(Boolean).length > 0 && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {form.images.split('\\n').filter(Boolean).map((url, index) => (
+                <div key={url + index} style={{ width: 92 }}>
+                  <img src={url} alt={'Product image ' + (index + 1)} style={{ width: 92, height: 92, objectFit: 'contain', border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff' }} />
+                  <button type="button" onClick={() => setForm(current => ({ ...current, images: current.images.split('\\n').filter((_, i) => i !== index).join('\\n') }))} style={{ ...deleteStyle, width: '100%', padding: '5px 8px', marginTop: 4, fontSize: 11 }}>Remove</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button disabled={loading || !categories.length} type="submit" style={buttonStyle}>{loading ? 'Saving...' : editingId ? 'Update Product' : 'Add Product'}</button>
           {editingId && <button type="button" onClick={resetForm} style={cancelStyle}>Cancel</button>}
