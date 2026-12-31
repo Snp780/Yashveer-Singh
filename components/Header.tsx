@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useCart } from "./cartStore";
 
 type Category = {
   id: string;
@@ -15,6 +16,12 @@ export default function Header({
   categories?: Category[];
 }) {
   const [open, setOpen] = useState(false);
+  const cartItems = useCart();
+
+  const cartCount = cartItems.reduce(
+    (total, item) => total + item.qty,
+    0
+  );
 
   const links: [string, string][] = [
     ["Home", "/"],
@@ -54,8 +61,14 @@ export default function Header({
               ⌕
             </Link>
 
-            <Link href="/cart" className="sleek-action-button">
-              ♧ <span>Cart</span>
+            <Link
+              href="/cart"
+              className="sleek-action-button"
+              aria-label={`Cart, ${cartCount} items`}
+            >
+              <span className="cart-icon">♧</span>
+              <span>Cart</span>
+              <span className="cart-count">{cartCount}</span>
             </Link>
 
             <Link href="/account" className="sleek-account">
@@ -86,7 +99,7 @@ export default function Header({
             ))}
 
             <Link href="/cart" onClick={() => setOpen(false)}>
-              Shopping Cart →
+              Shopping Cart ({cartCount}) →
             </Link>
 
             <Link href="/account" onClick={() => setOpen(false)}>
@@ -200,10 +213,32 @@ export default function Header({
         }
 
         .sleek-action-button {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          position: relative;
           color: #333;
           text-decoration: none;
           font-size: 13px;
           font-weight: 750;
+        }
+
+        .cart-icon {
+          font-size: 21px;
+        }
+
+        .cart-count {
+          min-width: 21px;
+          height: 21px;
+          padding: 0 5px;
+          border-radius: 50px;
+          background: #f47721;
+          color: white;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 11px;
+          font-weight: 800;
         }
 
         .sleek-account {
@@ -295,10 +330,6 @@ export default function Header({
 
           .sleek-actions {
             gap: 10px;
-          }
-
-          .sleek-action-button span {
-            display: none;
           }
 
           .sleek-account {
